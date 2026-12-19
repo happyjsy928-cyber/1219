@@ -1,5 +1,6 @@
 
 import streamlit as st
+import streamlit.components.v1 as components
 import math
 
 # ==========================================
@@ -118,11 +119,20 @@ def restart():
     for key, value in defaults.items():
         st.session_state[key] = value
 
+    for key in [
+        "angle_widget",
+        "material_widget",
+        "floor_widget"
+    ]:
+        if key in st.session_state:
+            del st.session_state[key]
+
 
 step = st.session_state.step
 
 # ==========================================
 # 5. 놀이터 그림 생성 함수
+# SVG 출력 오류 수정
 # ==========================================
 
 def draw_playground(
@@ -204,12 +214,35 @@ def draw_playground(
     floor_label = floor if floor else "설계 중"
 
     svg = f"""
+    <!DOCTYPE html>
+    <html lang="ko">
+    <head>
+        <meta charset="UTF-8">
+        <style>
+            body {{
+                margin: 0;
+                padding: 0;
+                background: transparent;
+            }}
+
+            svg {{
+                display: block;
+                width: 100%;
+                height: 340px;
+                border-radius: 15px;
+                font-family: sans-serif;
+            }}
+        </style>
+    </head>
+    <body>
+
     <svg viewBox="0 0 700 300"
          xmlns="http://www.w3.org/2000/svg"
-         style="width:100%; border-radius:15px;">
+         preserveAspectRatio="xMidYMid meet">
 
+        <!-- 하늘 -->
         <rect width="700" height="300"
-              fill="#DFF2FF"/>
+              rx="15" fill="#DFF2FF"/>
 
         <!-- 태양 -->
         <circle cx="610" cy="45" r="27"
@@ -242,8 +275,10 @@ def draw_playground(
         <rect y="240" width="700" height="60"
               fill="{floor_color}"/>
 
+        <!-- 미끄럼틀 -->
         {slide_svg}
 
+        <!-- 바닥 소재 표시 -->
         <text x="350" y="280"
               font-size="19"
               text-anchor="middle"
@@ -252,9 +287,19 @@ def draw_playground(
         </text>
 
     </svg>
+
+    </body>
+    </html>
     """
 
-    st.markdown(svg, unsafe_allow_html=True)
+    # SVG가 코드로 노출되지 않도록
+    # HTML 컴포넌트로 직접 출력
+
+    components.html(
+        svg,
+        height=350,
+        scrolling=False
+    )
 
 
 # ==========================================
@@ -858,6 +903,12 @@ elif step == 4:
 
         st.write(
             "D 등급: 안전성 60점 미만"
+        )
+
+        st.write(
+            "물리량과 점수는 제공된 자료를 "
+            "그대로 사용한 것으로, "
+            "실측 및 검증된 안전성 자료가 아닙니다."
         )
 
         st.warning(
