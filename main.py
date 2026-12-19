@@ -15,41 +15,120 @@ st.set_page_config(
 
 st.markdown("""
 <style>
+
 .stApp {
     background: linear-gradient(
         180deg, #E5F4FF 0%, #F5FAF2 100%
     );
+    color: #172B25;
 }
+
+/* 글자 색상 */
+
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4,
+.stApp p,
+.stApp label,
+.stApp li,
+.stApp span {
+    color: #172B25;
+}
+
+[data-testid="stCaptionContainer"] p {
+    color: #34483F !important;
+    font-weight: 500;
+}
+
+/* 점수 표시 영역 */
 
 [data-testid="stMetric"] {
-    background-color: white;
-    padding: 20px;
-    border-radius: 15px;
-    border: 1px solid #D5E5D5;
+    background-color: #FFFFFF;
+    padding: 24px;
+    border-radius: 16px;
+    border: 2px solid #B9D2C2;
 }
 
-h1, h2, h3, p, label {
-    color: #294536;
+[data-testid="stMetricValue"] {
+    color: #142E24 !important;
+    font-weight: 700;
 }
+
+[data-testid="stMetricLabel"] p {
+    color: #243C32 !important;
+}
+
+/* 일반 버튼 */
 
 .stButton > button {
     width: 100%;
-    min-height: 50px;
+    min-height: 55px;
     border-radius: 12px;
-    font-weight: bold;
+    border: 2px solid #638B75;
+    background-color: #FFFFFF;
+    color: #172B25;
+    font-weight: 600;
 }
 
-[data-testid="stRadio"] {
-    background-color: white;
-    padding: 20px;
-    border-radius: 15px;
+/* 선택된 버튼 */
+
+.stButton > button[kind="primary"] {
+    background-color: #267354 !important;
+    border: 2px solid #267354 !important;
+    color: #FFFFFF !important;
 }
+
+.stButton > button[kind="primary"] p,
+.stButton > button[kind="primary"] span {
+    color: #FFFFFF !important;
+}
+
+/* 선택 버튼에 마우스를 올렸을 때 */
+
+.stButton > button:hover {
+    border-color: #267354;
+    box-shadow: 0 3px 10px #26735430;
+}
+
+/* 큰 직사각형 선택 버튼 */
+
+.st-key-angle_choices button {
+    min-height: 110px !important;
+    border-radius: 16px !important;
+}
+
+.st-key-material_choices button,
+.st-key-floor_choices button {
+    min-height: 140px !important;
+    border-radius: 16px !important;
+}
+
+/* 펼치기 영역 */
+
+[data-testid="stExpander"] {
+    background-color: #FFFFFF;
+    border: 1px solid #B9D2C2;
+    border-radius: 12px;
+}
+
+[data-testid="stExpander"] summary {
+    color: #172B25 !important;
+}
+
+/* 알림 영역 */
+
+[data-testid="stAlert"] p {
+    color: #172B25 !important;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 # ==========================================
 # 2. 미끄럼틀 데이터
 # ==========================================
+# 순서:
 # 하강 가속도, 구심가속도,
 # 안전성, 경제성, 종합점수
 
@@ -91,20 +170,30 @@ friction = {
     "FRP": 0.25
 }
 
+material_names = {
+    "HDPE": "고밀도 폴리에틸렌",
+    "스테인리스": "금속 소재",
+    "FRP": "섬유 강화 플라스틱"
+}
+
 # ==========================================
-# 4. 사용자 선택 및 진행 단계 저장
+# 4. 사용자 선택 저장
 # ==========================================
 
 defaults = {
     "step": 0,
-    "angle": 20,
-    "material": "HDPE",
-    "floor": "탄성 고무"
+    "angle": None,
+    "material": None,
+    "floor": None
 }
 
 for key, value in defaults.items():
     if key not in st.session_state:
         st.session_state[key] = value
+
+
+def select_option(key, value):
+    st.session_state[key] = value
 
 
 def next_step():
@@ -119,24 +208,15 @@ def restart():
     for key, value in defaults.items():
         st.session_state[key] = value
 
-    for key in [
-        "angle_widget",
-        "material_widget",
-        "floor_widget"
-    ]:
-        if key in st.session_state:
-            del st.session_state[key]
-
 
 step = st.session_state.step
 
 # ==========================================
-# 5. 놀이터 그림 생성 함수
-# SVG 출력 오류 수정
+# 5. 놀이터 그림 생성
 # ==========================================
 
 def draw_playground(
-    angle=20,
+    angle=None,
     material=None,
     floor=None,
     show_slide=True
@@ -162,8 +242,10 @@ def draw_playground(
         floor, "#A6C58A"
     )
 
+    display_angle = angle if angle else 20
+
     height = 235 - 210 * math.tan(
-        math.radians(angle)
+        math.radians(display_angle)
     )
 
     slide_svg = ""
@@ -183,6 +265,10 @@ def draw_playground(
                   stroke-width="5"/>
             """
 
+        angle_label = (
+            f"{angle}°" if angle else "?"
+        )
+
         slide_svg = f"""
         <line x1="190" y1="{height}"
               x2="190" y2="240"
@@ -194,10 +280,10 @@ def draw_playground(
 
         {ladder}
 
-        <path d="M 185 {height}
-                 L 230 {height}
-                 L 440 235
-                 Q 455 240 480 235"
+        <path d="M185 {height}
+                 L230 {height}
+                 L440 235
+                 Q455 240 480 235"
               stroke="{slide_color}"
               stroke-width="18"
               stroke-linecap="round"
@@ -205,13 +291,14 @@ def draw_playground(
               fill="none"/>
 
         <text x="460" y="215"
-              font-size="19"
-              fill="#294536">
-            {angle}°
+              font-size="20"
+              font-weight="bold"
+              fill="#172B25">
+            {angle_label}
         </text>
         """
 
-    floor_label = floor if floor else "설계 중"
+    floor_label = floor if floor else "미선택"
 
     svg = f"""
     <!DOCTYPE html>
@@ -224,7 +311,6 @@ def draw_playground(
                 padding: 0;
                 background: transparent;
             }}
-
             svg {{
                 display: block;
                 width: 100%;
@@ -237,25 +323,20 @@ def draw_playground(
     <body>
 
     <svg viewBox="0 0 700 300"
-         xmlns="http://www.w3.org/2000/svg"
-         preserveAspectRatio="xMidYMid meet">
+         xmlns="http://www.w3.org/2000/svg">
 
-        <!-- 하늘 -->
         <rect width="700" height="300"
               rx="15" fill="#DFF2FF"/>
 
-        <!-- 태양 -->
         <circle cx="610" cy="45" r="27"
                 fill="#FFD66B"/>
 
-        <!-- 구름 -->
         <ellipse cx="120" cy="45"
                  rx="50" ry="20" fill="white"/>
 
         <ellipse cx="150" cy="35"
                  rx="35" ry="23" fill="white"/>
 
-        <!-- 왼쪽 나무 -->
         <rect x="60" y="140"
               width="15" height="100"
               fill="#967453"/>
@@ -263,7 +344,6 @@ def draw_playground(
         <circle cx="67" cy="120" r="45"
                 fill="#79B67A"/>
 
-        <!-- 오른쪽 나무 -->
         <rect x="610" y="140"
               width="15" height="100"
               fill="#967453"/>
@@ -271,29 +351,23 @@ def draw_playground(
         <circle cx="617" cy="120" r="45"
                 fill="#79B67A"/>
 
-        <!-- 바닥 -->
         <rect y="240" width="700" height="60"
               fill="{floor_color}"/>
 
-        <!-- 미끄럼틀 -->
         {slide_svg}
 
-        <!-- 바닥 소재 표시 -->
         <text x="350" y="280"
               font-size="19"
+              font-weight="bold"
               text-anchor="middle"
-              fill="#294536">
+              fill="#172B25">
             바닥 소재 : {floor_label}
         </text>
 
     </svg>
-
     </body>
     </html>
     """
-
-    # SVG가 코드로 노출되지 않도록
-    # HTML 컴포넌트로 직접 출력
 
     components.html(
         svg,
@@ -301,9 +375,57 @@ def draw_playground(
         scrolling=False
     )
 
+# ==========================================
+# 6. 공통 함수
+# ==========================================
+
+def navigation_buttons(selected, last=False):
+
+    left, right = st.columns(2)
+
+    left.button(
+        "← 이전 단계",
+        on_click=previous_step,
+        use_container_width=True,
+        key=f"back_{step}"
+    )
+
+    next_label = (
+        "설계 완료 및 결과 확인 →"
+        if last else "다음 단계 →"
+    )
+
+    right.button(
+        next_label,
+        on_click=next_step,
+        type="primary",
+        disabled=selected is None,
+        use_container_width=True,
+        key=f"next_{step}"
+    )
+
+
+def score_metrics(safety, economy, total):
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "안전성",
+        f"{safety:.1f}점"
+    )
+
+    col2.metric(
+        "경제성",
+        f"{economy:.1f}점"
+    )
+
+    col3.metric(
+        "종합점수",
+        f"{total:.1f}점"
+    )
 
 # ==========================================
-# 6. 공통 제목 및 진행 상황
+# 7. 공통 제목 및 진행률
 # ==========================================
 
 st.title("🛝 나만의 놀이터 설계하기")
@@ -314,7 +436,9 @@ if step in [1, 2, 3]:
 
     st.progress(step / 3)
 
-    st.caption(f"설계 진행 단계 : {step} / 3")
+    st.caption(
+        f"설계 진행 단계 : {step} / 3"
+    )
 
 elif step == 4:
 
@@ -323,7 +447,7 @@ elif step == 4:
     st.caption("놀이터 설계 완료!")
 
 # ==========================================
-# 7. 시작 화면
+# 8. 시작 화면
 # ==========================================
 
 if step == 0:
@@ -351,7 +475,7 @@ if step == 0:
     )
 
 # ==========================================
-# 8. STEP 1 : 미끄럼틀 경사각 선택
+# 9. STEP 1 : 경사각 선택
 # ==========================================
 
 elif step == 1:
@@ -359,41 +483,52 @@ elif step == 1:
     st.header("STEP 1. 미끄럼틀 경사각 선택")
 
     st.write(
-        "어떤 경사각의 미끄럼틀을 설치하시겠습니까?"
+        "미끄럼틀의 경사각을 선택하세요."
+    )
+
+    draw_playground(
+        angle=st.session_state.angle
     )
 
     angles = [20, 25, 30, 35, 40]
 
-    angle = st.radio(
-        "경사각을 선택하세요.",
-        angles,
-        index=angles.index(st.session_state.angle),
-        format_func=lambda x: f"{x}°",
-        horizontal=True,
-        key="angle_widget"
-    )
+    with st.container(key="angle_choices"):
 
-    st.session_state.angle = angle
+        cols = st.columns(5)
 
-    draw_playground(angle=angle)
+        for col, angle in zip(cols, angles):
 
-    col1, col2 = st.columns(2)
+            selected = (
+                st.session_state.angle == angle
+            )
 
-    col1.button(
-        "← 이전",
-        on_click=previous_step,
-        use_container_width=True
-    )
+            label = (
+                f"✓ {angle}°"
+                if selected else f"{angle}°"
+            )
 
-    col2.button(
-        "다음 단계 →",
-        on_click=next_step,
-        type="primary",
-        use_container_width=True
+            col.button(
+                label,
+                key=f"angle_{angle}",
+                type="primary" if selected else "secondary",
+                on_click=select_option,
+                args=("angle", angle),
+                use_container_width=True
+            )
+
+    if st.session_state.angle is not None:
+
+        st.write(
+            f"**선택한 경사각 : "
+            f"{st.session_state.angle}°**"
+        )
+
+    navigation_buttons(
+        st.session_state.angle
     )
 
 # ==========================================
-# 9. STEP 2 : 미끄럼틀 소재 선택
+# 10. STEP 2 : 미끄럼틀 소재 선택
 # ==========================================
 
 elif step == 2:
@@ -408,48 +543,54 @@ elif step == 2:
         f"선택한 경사각 : {st.session_state.angle}°"
     )
 
-    materials = ["HDPE", "스테인리스", "FRP"]
-
-    material_labels = {
-        "HDPE": "HDPE (고밀도 폴리에틸렌)",
-        "스테인리스": "스테인리스 (금속 소재)",
-        "FRP": "FRP (섬유 강화 플라스틱)"
-    }
-
-    material = st.radio(
-        "미끄럼틀 소재를 선택하세요.",
-        materials,
-        index=materials.index(
-            st.session_state.material
-        ),
-        format_func=lambda x: material_labels[x],
-        key="material_widget"
-    )
-
-    st.session_state.material = material
-
     draw_playground(
         angle=st.session_state.angle,
-        material=material
+        material=st.session_state.material
     )
 
-    col1, col2 = st.columns(2)
+    materials = ["HDPE", "스테인리스", "FRP"]
 
-    col1.button(
-        "← 이전 단계",
-        on_click=previous_step,
-        use_container_width=True
-    )
+    with st.container(key="material_choices"):
 
-    col2.button(
-        "다음 단계 →",
-        on_click=next_step,
-        type="primary",
-        use_container_width=True
+        cols = st.columns(3)
+
+        for col, material in zip(cols, materials):
+
+            selected = (
+                st.session_state.material == material
+            )
+
+            label = (
+                f"✓ {material}"
+                if selected else material
+            )
+
+            col.button(
+                label,
+                key=f"material_{material}",
+                type="primary" if selected else "secondary",
+                on_click=select_option,
+                args=("material", material),
+                use_container_width=True
+            )
+
+            col.caption(
+                material_names[material]
+            )
+
+    if st.session_state.material:
+
+        st.write(
+            f"**선택한 소재 : "
+            f"{st.session_state.material}**"
+        )
+
+    navigation_buttons(
+        st.session_state.material
     )
 
 # ==========================================
-# 10. STEP 3 : 바닥 소재 선택
+# 11. STEP 3 : 바닥 소재 선택
 # ==========================================
 
 elif step == 3:
@@ -457,7 +598,7 @@ elif step == 3:
     st.header("STEP 3. 바닥 소재 선택")
 
     st.write(
-        "놀이터의 바닥을 어떤 소재로 구성하시겠습니까?"
+        "놀이터의 바닥 소재를 선택하세요."
     )
 
     st.caption(
@@ -465,40 +606,52 @@ elif step == 3:
         f" / {st.session_state.material}"
     )
 
-    floors = ["탄성 고무", "모래", "콘크리트"]
-
-    floor = st.radio(
-        "바닥 소재를 선택하세요.",
-        floors,
-        index=floors.index(st.session_state.floor),
-        key="floor_widget"
-    )
-
-    st.session_state.floor = floor
-
     draw_playground(
         angle=st.session_state.angle,
         material=st.session_state.material,
-        floor=floor
+        floor=st.session_state.floor
     )
 
-    col1, col2 = st.columns(2)
+    floors = ["탄성 고무", "모래", "콘크리트"]
 
-    col1.button(
-        "← 이전 단계",
-        on_click=previous_step,
-        use_container_width=True
-    )
+    with st.container(key="floor_choices"):
 
-    col2.button(
-        "설계 완료 및 결과 확인 →",
-        on_click=next_step,
-        type="primary",
-        use_container_width=True
+        cols = st.columns(3)
+
+        for col, floor in zip(cols, floors):
+
+            selected = (
+                st.session_state.floor == floor
+            )
+
+            label = (
+                f"✓ {floor}"
+                if selected else floor
+            )
+
+            col.button(
+                label,
+                key=f"floor_{floor}",
+                type="primary" if selected else "secondary",
+                on_click=select_option,
+                args=("floor", floor),
+                use_container_width=True
+            )
+
+    if st.session_state.floor:
+
+        st.write(
+            f"**선택한 바닥 소재 : "
+            f"{st.session_state.floor}**"
+        )
+
+    navigation_buttons(
+        st.session_state.floor,
+        last=True
     )
 
 # ==========================================
-# 11. 최종 결과 화면
+# 12. 최종 결과 화면
 # ==========================================
 
 elif step == 4:
@@ -506,8 +659,6 @@ elif step == 4:
     angle = st.session_state.angle
     material = st.session_state.material
     floor = st.session_state.floor
-
-    # 선택한 데이터 불러오기
 
     (
         acceleration,
@@ -538,7 +689,7 @@ elif step == 4:
         + total_economy * 0.4
     )
 
-    # 평가 등급 결정
+    # 평가 등급
 
     if total_safety < 60:
 
@@ -548,7 +699,7 @@ elif step == 4:
     elif final_score >= 85 and total_safety >= 85:
 
         grade = "A"
-        message = "안전성과 경제성이 모두 우수합니다."
+        message = "모의 평가 기준에서 우수한 설계입니다."
 
     elif final_score >= 75 and total_safety >= 75:
 
@@ -561,10 +712,10 @@ elif step == 4:
         message = "설계 조건의 개선이 필요합니다."
 
     # ======================================
-    # 11-1. 완성된 놀이터
+    # 12-1. 완성된 놀이터
     # ======================================
 
-    st.header("🎉 놀이터 설계가 완료되었습니다!")
+    st.header("🎉 놀이터 설계 완료!")
 
     draw_playground(
         angle=angle,
@@ -572,50 +723,37 @@ elif step == 4:
         floor=floor
     )
 
-    st.write(
-        f"**미끄럼틀 경사각:** {angle}°"
-    )
-
-    st.write(
-        f"**미끄럼틀 소재:** {material}"
-    )
-
-    st.write(
-        f"**바닥 소재:** {floor}"
-    )
+    st.write(f"**미끄럼틀 경사각 :** {angle}°")
+    st.write(f"**미끄럼틀 소재 :** {material}")
+    st.write(f"**바닥 소재 :** {floor}")
 
     # ======================================
-    # 11-2. 최종 종합 평가
+    # 12-2. 전체 평가
     # ======================================
 
     st.divider()
 
     st.header("1. 놀이터 종합 평가")
 
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "전체 안전성",
-        f"{total_safety:.1f}점"
+    score_metrics(
+        total_safety,
+        total_economy,
+        final_score
     )
 
-    col2.metric(
-        "전체 경제성",
-        f"{total_economy:.1f}점"
+    st.write(
+        f"안전성 : {total_safety:.1f} / 100"
     )
-
-    col3.metric(
-        "최종 종합점수",
-        f"{final_score:.1f}점"
-    )
-
-    st.write(f"안전성 : {total_safety:.1f} / 100")
     st.progress(total_safety / 100)
 
-    st.write(f"경제성 : {total_economy:.1f} / 100")
+    st.write(
+        f"경제성 : {total_economy:.1f} / 100"
+    )
     st.progress(total_economy / 100)
 
-    st.write(f"종합점수 : {final_score:.1f} / 100")
+    st.write(
+        f"종합점수 : {final_score:.1f} / 100"
+    )
     st.progress(final_score / 100)
 
     st.subheader(
@@ -634,26 +772,26 @@ elif step == 4:
     else:
         st.error(message)
 
+    st.caption(
+        "탐구용 가상 평가 결과이며 "
+        "실제 시설의 안전 인증이 아닙니다."
+    )
+
     # ======================================
-    # 11-3. 미끄럼틀 상세 평가
+    # 12-3. 미끄럼틀 상세 평가
     # ======================================
 
     st.divider()
 
     st.header("2. 미끄럼틀 상세 평가")
 
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("안전성", f"{slide_safety}점")
-
-    col2.metric("경제성", f"{slide_economy}점")
-
-    col3.metric(
-        "종합점수",
-        f"{slide_total:.1f}점"
+    score_metrics(
+        slide_safety,
+        slide_economy,
+        slide_total
     )
 
-    st.subheader("물리량 분석")
+    st.subheader("미끄럼틀의 물리량")
 
     col1, col2 = st.columns(2)
 
@@ -667,153 +805,439 @@ elif step == 4:
         f"{centripetal:.2f} m/s²"
     )
 
-    with st.expander(
-        "미끄럼틀에 적용되는 물리법칙",
-        expanded=True
-    ):
+    # ======================================
+    # 하강 가속도 분석
+    # ======================================
 
-        st.markdown("#### ① 중력과 마찰력")
+    st.subheader("① 하강 가속도가 결정되는 원리")
 
-        st.latex(
-            r"a=g(\sin\theta-\mu\cos\theta)"
-        )
+    st.latex(
+        r"a=g(\sin\theta-\mu\cos\theta)"
+    )
+
+    st.write(
+        "미끄럼틀의 하강 가속도는 중력가속도, "
+        "경사각, 운동마찰계수에 의해 결정됩니다."
+    )
+
+    st.markdown("**경사각의 영향**")
+
+    st.write(
+        "경사각이 커지면 경사면과 나란한 "
+        "중력 성분이 증가합니다. 동시에 "
+        "수직항력이 감소하여 운동마찰력도 "
+        "작아집니다. 따라서 다른 조건이 같다면 "
+        "경사각이 커질수록 하강 가속도가 증가합니다."
+    )
+
+    st.latex(r"F_{\parallel}=mg\sin\theta")
+
+    st.latex(r"N=mg\cos\theta")
+
+    st.markdown("**미끄럼틀 소재의 영향**")
+
+    st.latex(r"f_k=\mu_k mg\cos\theta")
+
+    st.write(
+        "미끄럼틀 소재에 따라 이용자와 "
+        "미끄럼틀 사이의 마찰 특성이 달라집니다. "
+        "운동마찰계수가 클수록 운동을 방해하는 "
+        "마찰력이 증가하여 하강 가속도가 감소합니다."
+    )
+
+    st.table({
+        "미끄럼틀 소재": [
+            "스테인리스",
+            "HDPE",
+            "FRP"
+        ],
+        "가정된 운동마찰계수": [
+            0.15,
+            0.20,
+            0.25
+        ]
+    })
+
+    st.markdown("**선택한 미끄럼틀의 분석**")
+
+    st.write(
+        f"선택한 경사각은 {angle}°이고, "
+        f"{material}의 가정된 운동마찰계수는 "
+        f"{friction[material]:.2f}입니다."
+    )
+
+    st.write(
+        f"제공된 자료에서 이 조건의 하강 가속도는 "
+        f"{acceleration:.2f} m/s²입니다."
+    )
+
+    if material == "스테인리스":
 
         st.write(
-            "미끄럼틀에서는 경사면 방향의 "
-            "중력 성분이 이용자를 아래로 이동시키고, "
-            "마찰력은 운동 방향의 반대로 작용합니다."
+            "스테인리스는 세 소재 중 가장 작은 "
+            "마찰계수를 갖는 것으로 가정했습니다. "
+            "따라서 동일한 경사각에서 마찰력의 "
+            "영향이 상대적으로 작습니다."
         )
+
+    elif material == "HDPE":
 
         st.write(
-            f"선택한 경사각은 {angle}°이며, "
-            f"소재의 가정된 마찰계수는 "
-            f"{friction[material]:.2f}입니다."
+            "HDPE는 세 소재 중 중간 크기의 "
+            "마찰계수를 갖는 것으로 가정했습니다. "
+            "동일한 경사각에서 하강 가속도 역시 "
+            "다른 두 소재의 중간 수준으로 나타납니다."
         )
+
+    else:
 
         st.write(
-            f"표에 제시된 하강 가속도는 "
-            f"{acceleration:.2f} m/s²입니다."
+            "FRP는 세 소재 중 가장 큰 "
+            "마찰계수를 갖는 것으로 가정했습니다. "
+            "따라서 동일한 경사각에서 마찰력의 "
+            "영향이 상대적으로 큽니다."
         )
 
-        st.write(
-            "다른 조건이 동일할 때 경사각이 "
-            "커지거나 마찰계수가 작아지면 "
-            "하강 가속도가 증가합니다."
-        )
-
-        st.markdown("#### ② 구심가속도")
-
-        st.latex(r"a_c=\frac{v^2}{r}")
-
-        st.write(
-            "미끄럼틀의 곡선 구간에서는 "
-            "운동 방향이 변화하므로 "
-            "구심가속도가 발생합니다."
-        )
-
-        st.write(
-            f"선택한 조건의 구심가속도는 "
-            f"{centripetal:.2f} m/s²입니다."
-        )
-
-        st.write(
-            "곡률반경이 일정할 때 속력이 증가하면 "
-            "구심가속도는 속력의 제곱에 "
-            "비례하여 증가합니다."
-        )
-
-        st.caption(
-            "물리량은 제공된 표의 값을 사용합니다. "
-            "점수에 별도로 중복 반영하지 않습니다."
-        )
+    st.caption(
+        "마찰계수는 실제 측정값이 아닌 "
+        "탐구 모델의 가정값입니다."
+    )
 
     # ======================================
-    # 11-4. 바닥 소재 상세 평가
+    # 구심가속도 분석
+    # ======================================
+
+    st.subheader("② 구심가속도가 결정되는 원리")
+
+    st.latex(r"a_c=\frac{v^2}{r}")
+
+    st.write(
+        "미끄럼틀의 곡선 구간에서는 "
+        "이용자의 운동 방향이 변화합니다. "
+        "이때 곡률 중심 방향의 구심가속도가 "
+        "발생합니다."
+    )
+
+    st.markdown("**속력의 영향**")
+
+    st.write(
+        "곡률반경이 일정할 때 구심가속도는 "
+        "속력의 제곱에 비례합니다. "
+        "하강 과정에서 속력이 증가하면 "
+        "곡선 구간에서 운동 방향을 변화시키는 데 "
+        "필요한 구심가속도도 증가합니다."
+    )
+
+    st.markdown("**곡률반경의 영향**")
+
+    st.write(
+        "속력이 일정할 때 곡률반경이 작을수록 "
+        "구심가속도가 커집니다. "
+        "반대로 곡률반경이 클수록 "
+        "운동 방향의 변화가 완만해집니다."
+    )
+
+    st.markdown("**하강 가속도와 구심가속도의 관계**")
+
+    st.write(
+        "정지 상태에서 일정한 가속도로 "
+        "경사면을 이동한다고 가정하면 "
+        "다음 관계가 성립합니다."
+    )
+
+    st.latex(r"v^2=2aL")
+
+    st.write(
+        "이를 구심가속도 공식에 대입하면 "
+        "다음과 같이 나타낼 수 있습니다."
+    )
+
+    st.latex(r"a_c=\frac{2aL}{r}")
+
+    st.write(
+        "따라서 이동 거리와 곡률반경이 일정한 "
+        "단순화된 모델에서는 하강 가속도가 "
+        "커질수록 구심가속도도 커집니다."
+    )
+
+    st.markdown("**선택한 미끄럼틀의 분석**")
+
+    st.write(
+        "제공된 탐구 모델은 미끄럼틀의 "
+        "이동 거리 15m, 곡률반경 3m를 "
+        "가정하고 있습니다."
+    )
+
+    st.write(
+        f"선택한 조건에서 제공된 하강 가속도는 "
+        f"{acceleration:.2f} m/s²이며, "
+        f"구심가속도는 {centripetal:.2f} m/s²입니다."
+    )
+
+    st.write(
+        "경사각과 마찰계수는 하강 가속도에 "
+        "영향을 주고, 하강 가속도는 속력의 "
+        "변화를 통해 구심가속도에도 "
+        "간접적으로 영향을 줍니다."
+    )
+
+    st.caption(
+        "물리량은 제공된 표의 값을 사용하며 "
+        "별도로 점수에 중복 반영하지 않습니다. "
+        "실제 곡선 구간의 속력 변화 등은 "
+        "이 단순화된 모델에 포함되지 않습니다."
+    )
+
+    # ======================================
+    # 12-4. 바닥 소재 상세 평가
     # ======================================
 
     st.divider()
 
     st.header("3. 바닥 소재 상세 평가")
 
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("안전성", f"{floor_safety}점")
-
-    col2.metric("경제성", f"{floor_economy}점")
-
-    col3.metric(
-        "종합점수",
-        f"{floor_total:.1f}점"
+    score_metrics(
+        floor_safety,
+        floor_economy,
+        floor_total
     )
 
-    with st.expander(
-        "바닥 소재에 적용되는 물리법칙",
-        expanded=True
-    ):
-
-        st.markdown("#### ① 충격량과 운동량")
-
-        st.latex(
-            r"I=\Delta p=F_{\mathrm{avg}}\Delta t"
-        )
-
-        st.write(
-            "운동량의 변화량이 같을 때 "
-            "충돌 시간이 길어지면 "
-            "평균 충격력이 감소합니다."
-        )
-
-        st.markdown("#### ② 탄성과 에너지 흡수")
-
-        st.write(
-            "바닥 소재의 변형과 에너지 소산 특성은 "
-            "충돌 과정에서 전달되는 충격력에 "
-            "영향을 줍니다."
-        )
-
-        st.markdown("#### ③ 마찰력")
-
-        st.latex(r"f_k=\mu_k N")
-
-        st.write(
-            "바닥과 신발 사이의 마찰은 "
-            "미끄러짐에 영향을 줍니다. "
-            "실제 마찰 특성은 표면 상태와 "
-            "습기 등의 조건에 따라 달라집니다."
-        )
-
-        st.markdown("#### 선택한 바닥 소재의 특징")
-
-        if floor == "탄성 고무":
-
-            st.write(
-                "탄성 고무는 변형을 통해 "
-                "충돌 시간을 늘리고 충격 에너지의 "
-                "일부를 소산할 수 있습니다. "
-                "다만 시공 및 유지 비용을 "
-                "고려해야 합니다."
-            )
-
-        elif floor == "모래":
-
-            st.write(
-                "모래는 입자의 이동과 재배열을 통해 "
-                "충격 에너지를 분산할 수 있습니다. "
-                "깊이, 다짐 정도, 수분 상태에 따라 "
-                "충격 완화 성능이 달라집니다."
-            )
-
-        else:
-
-            st.write(
-                "콘크리트는 단단하고 변형이 적어 "
-                "충격 완화에 불리합니다. "
-                "제공된 평가표에서는 경제성이 높지만 "
-                "안전성이 낮게 평가됩니다."
-            )
+    st.write(
+        "바닥 소재의 안전성은 마찰력, "
+        "관성과 관련된 운동 상태 변화, "
+        "충격 흡수 정도를 종합적으로 "
+        "고려하여 평가하였습니다."
+    )
 
     # ======================================
-    # 11-5. 설계 개선 방안
+    # 마찰력
+    # ======================================
+
+    st.subheader("① 마찰력")
+
+    st.latex(r"f_k=\mu_k N")
+
+    st.write(
+        "마찰력은 두 물체의 접촉면에서 "
+        "상대적인 운동을 방해하는 힘입니다. "
+        "운동마찰력의 크기는 운동마찰계수와 "
+        "수직항력에 의해 결정됩니다."
+    )
+
+    st.write(
+        "놀이터에서는 바닥과 신발 사이의 "
+        "정지마찰력이 미끄러짐을 방지하고, "
+        "미끄러지는 상황에서는 운동마찰력이 "
+        "운동 상태를 변화시키는 역할을 합니다."
+    )
+
+    st.write(
+        "적절한 마찰은 미끄러짐을 줄이는 데 "
+        "도움이 되지만, 마찰계수는 소재뿐 아니라 "
+        "표면의 거칠기, 습기, 신발의 종류 등에 "
+        "따라 달라질 수 있습니다."
+    )
+
+    # ======================================
+    # 관성
+    # ======================================
+
+    st.subheader("② 관성과 운동 상태의 변화")
+
+    st.write(
+        "관성은 물체가 기존의 운동 상태를 "
+        "유지하려는 성질입니다. "
+        "운동 중인 물체는 외부의 알짜힘이 "
+        "작용하지 않으면 기존의 속도를 유지합니다."
+    )
+
+    st.latex(r"F_{\mathrm{net}}=ma")
+
+    st.write(
+        "이용자가 이동하거나 바닥에 접촉할 때 "
+        "마찰력과 바닥의 접촉력이 작용하여 "
+        "운동 상태가 변화합니다."
+    )
+
+    st.write(
+        "바닥 소재에 따라 이러한 힘이 작용하는 "
+        "방식과 운동 상태가 변화하는 과정이 "
+        "달라질 수 있습니다."
+    )
+
+    st.caption(
+        "관성 자체는 물체의 질량에 의해 "
+        "결정되므로 바닥 소재가 관성의 크기를 "
+        "변화시키는 것은 아닙니다."
+    )
+
+    # ======================================
+    # 충격 흡수
+    # ======================================
+
+    st.subheader("③ 충격 흡수 정도")
+
+    st.latex(
+        r"I=\Delta p=F_{\mathrm{avg}}\Delta t"
+    )
+
+    st.latex(
+        r"F_{\mathrm{avg}}=\frac{\Delta p}{\Delta t}"
+    )
+
+    st.write(
+        "운동량의 변화량이 일정하다면 "
+        "충돌 시간이 길어질수록 "
+        "평균 충격력은 작아집니다."
+    )
+
+    st.write(
+        "변형이 가능한 바닥 소재는 충돌 과정에서 "
+        "변형되며 충돌 시간을 늘릴 수 있습니다. "
+        "또한 운동에너지의 일부를 내부 변형, "
+        "열 등의 형태로 소산할 수 있습니다."
+    )
+
+    st.write(
+        "충격 완화 성능은 단순히 탄성의 크기만으로 "
+        "결정되지 않으며 소재의 두께, 변형 특성, "
+        "에너지 소산 능력 등에도 영향을 받습니다."
+    )
+
+    # ======================================
+    # 선택한 바닥 소재의 물리적 분석
+    # ======================================
+
+    st.subheader(
+        f"④ 선택한 바닥 소재 분석 : {floor}"
+    )
+
+    if floor == "탄성 고무":
+
+        st.markdown("**마찰력**")
+
+        st.write(
+            "고무 표면은 신발과의 접촉 과정에서 "
+            "마찰을 제공하여 미끄러짐을 줄이는 데 "
+            "도움이 될 수 있습니다."
+        )
+
+        st.markdown("**관성과 운동 상태 변화**")
+
+        st.write(
+            "바닥과의 접촉 과정에서 마찰력과 "
+            "고무의 변형에 따른 접촉력이 작용하여 "
+            "이용자의 운동 상태를 변화시킵니다."
+        )
+
+        st.markdown("**충격 흡수**")
+
+        st.write(
+            "탄성 고무는 외부 힘에 의해 변형되며 "
+            "충돌 시간을 늘릴 수 있습니다. "
+            "점탄성에 의해 충격 에너지의 일부가 "
+            "소산되어 충격 완화에 기여합니다."
+        )
+
+        st.markdown("**종합 분석**")
+
+        st.write(
+            "제공된 평가 모델에서는 이러한 특성을 "
+            "종합적으로 고려하여 탄성 고무에 "
+            "94점의 안전성 점수를 부여했습니다."
+        )
+
+    elif floor == "모래":
+
+        st.markdown("**마찰력**")
+
+        st.write(
+            "모래는 입자로 구성되어 있으며 "
+            "입자 사이의 마찰과 입자의 이동이 "
+            "이용자의 운동에 영향을 줍니다. "
+            "다만 모래의 상태에 따라 발이 "
+            "미끄러지거나 불안정해질 수 있습니다."
+        )
+
+        st.markdown("**관성과 운동 상태 변화**")
+
+        st.write(
+            "운동 중인 이용자가 모래에 접촉하면 "
+            "모래 입자의 이동과 재배열 과정에서 "
+            "저항력이 작용하여 운동 상태가 "
+            "변화할 수 있습니다."
+        )
+
+        st.markdown("**충격 흡수**")
+
+        st.write(
+            "모래는 충돌 과정에서 입자가 이동하고 "
+            "재배열되면서 에너지를 분산하고 "
+            "소산할 수 있습니다."
+        )
+
+        st.write(
+            "그러나 충격 완화 성능은 모래의 깊이, "
+            "다짐 정도, 수분 상태에 따라 달라집니다."
+        )
+
+        st.markdown("**종합 분석**")
+
+        st.write(
+            "제공된 평가 모델에서는 충격 완화 "
+            "가능성과 표면의 불안정성 등을 고려하여 "
+            "모래에 68점의 안전성 점수를 부여했습니다."
+        )
+
+    else:
+
+        st.markdown("**마찰력**")
+
+        st.write(
+            "콘크리트와 신발 사이의 마찰은 "
+            "표면의 거칠기와 습기 등에 따라 "
+            "달라집니다. 콘크리트라고 해서 "
+            "항상 마찰력이 작은 것은 아닙니다."
+        )
+
+        st.markdown("**관성과 운동 상태 변화**")
+
+        st.write(
+            "콘크리트는 변형이 적은 단단한 소재로, "
+            "충돌 과정에서 운동 상태가 짧은 시간에 "
+            "변화할 수 있습니다."
+        )
+
+        st.markdown("**충격 흡수**")
+
+        st.write(
+            "콘크리트는 일반적으로 충돌 과정에서 "
+            "변형이 적고 충격 에너지의 흡수 및 "
+            "소산에 불리한 특성을 보입니다."
+        )
+
+        st.write(
+            "같은 운동량 변화가 짧은 시간 동안 "
+            "일어나면 평균 충격력이 증가합니다."
+        )
+
+        st.markdown("**종합 분석**")
+
+        st.write(
+            "제공된 평가 모델에서는 충격 완화에 "
+            "불리한 특성을 고려하여 콘크리트에 "
+            "30점의 안전성 점수를 부여했습니다."
+        )
+
+    st.caption(
+        "바닥 소재별 안전성 점수는 "
+        "제공된 가상 평가값이며, "
+        "각 물리적 요소의 실측 결과를 "
+        "합산한 점수는 아닙니다."
+    )
+
+    # ======================================
+    # 12-5. 개선 방안
     # ======================================
 
     st.divider()
@@ -825,52 +1249,54 @@ elif step == 4:
     if angle >= 30:
 
         improvements.append(
-            "경사각이 더 작은 조건과 비교하여 "
+            "경사각이 작은 조건과 비교하여 "
             "하강 가속도와 구심가속도의 "
             "변화를 확인해 보세요."
-        )
-
-    if floor == "콘크리트":
-
-        improvements.append(
-            "충격 완화 성능을 고려하여 "
-            "탄성 고무 등 다른 바닥 소재와 "
-            "비교해 보세요."
-        )
-
-    elif floor == "모래":
-
-        improvements.append(
-            "탄성 고무를 선택했을 때 "
-            "안전성과 경제성이 어떻게 "
-            "변화하는지 비교해 보세요."
         )
 
     if material == "스테인리스":
 
         improvements.append(
             "HDPE 또는 FRP와 비교하여 "
-            "마찰 특성과 경제성의 차이를 "
-            "확인해 보세요."
+            "마찰계수와 하강 가속도의 "
+            "관계를 확인해 보세요."
+        )
+
+    if floor == "콘크리트":
+
+        improvements.append(
+            "충격 완화 특성이 다른 "
+            "탄성 고무 또는 모래와 "
+            "평가 결과를 비교해 보세요."
+        )
+
+    elif floor == "모래":
+
+        improvements.append(
+            "탄성 고무와 비교하여 "
+            "충격 흡수 특성과 경제성의 "
+            "차이를 확인해 보세요."
         )
 
     if improvements:
 
-        for improvement in improvements:
-            st.write("• " + improvement)
+        for item in improvements:
+            st.write("• " + item)
 
     else:
 
         st.write(
-            "현재 모의 평가 기준에서는 "
+            "현재 가상 평가 모델에서 "
             "별도의 개선 항목이 제시되지 않습니다."
         )
 
     # ======================================
-    # 11-6. 평가 기준 및 한계
+    # 12-6. 평가 기준
     # ======================================
 
-    with st.expander("점수 산출 기준 및 평가의 한계"):
+    with st.expander(
+        "점수 산출 기준 및 평가의 한계"
+    ):
 
         st.latex(
             r"S=\frac{S_{slide}+S_{floor}}{2}"
@@ -887,40 +1313,31 @@ elif step == 4:
             "T는 최종 종합점수입니다."
         )
 
-        st.write(
-            "A 등급: 종합점수 85점 이상, "
-            "안전성 85점 이상"
-        )
+        st.table({
+            "등급": ["A", "B", "C", "D"],
+            "평가 기준": [
+                "안전성 85 이상, 총점 85 이상",
+                "안전성 75 이상, 총점 75 이상 (A 제외)",
+                "A, B, D에 해당하지 않는 경우",
+                "안전성 60 미만"
+            ]
+        })
 
         st.write(
-            "B 등급: 종합점수 75점 이상, "
-            "안전성 75점 이상이며 A 등급이 아닌 경우"
-        )
-
-        st.write(
-            "C 등급: A, B, D에 해당하지 않는 경우"
-        )
-
-        st.write(
-            "D 등급: 안전성 60점 미만"
-        )
-
-        st.write(
-            "물리량과 점수는 제공된 자료를 "
-            "그대로 사용한 것으로, "
-            "실측 및 검증된 안전성 자료가 아닙니다."
+            "안전성 및 경제성 점수는 "
+            "제공된 가상 평가표를 사용합니다."
         )
 
         st.warning(
-            "본 웹앱은 탐구 활동을 위한 "
+            "본 웹앱은 물리학 탐구를 위한 "
             "가상 평가 프로그램입니다. "
-            "실제 놀이터의 안전성을 인증하지 않으며, "
-            "실제 시설은 관련 안전기준과 "
-            "전문적인 검사를 통해 평가해야 합니다."
+            "실제 놀이터의 안전성을 인증하지 않으며 "
+            "실제 시설의 안전성은 관련 안전기준과 "
+            "전문적인 검사를 통해 판단해야 합니다."
         )
 
     # ======================================
-    # 11-7. 다시 설계하기
+    # 12-7. 다시 설계하기
     # ======================================
 
     st.divider()
@@ -941,7 +1358,7 @@ elif step == 4:
     )
 
 # ==========================================
-# 12. 하단 문구
+# 13. 하단 문구
 # ==========================================
 
 st.divider()
